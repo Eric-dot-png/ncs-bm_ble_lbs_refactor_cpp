@@ -123,25 +123,36 @@ static void lbs_evt_handler(struct ble_lbs *lbs, const struct ble_lbs_evt *lbs_e
 	}
 }
 
+void idle()
+{
+    while (true) {
+		log_flush();
+		k_cpu_idle();
+	}
+}
+
 int main(void)
 {
 	int err;
 	uint32_t nrf_err;
 	ble_gap_conn_sec_mode_t device_name_write_sec;
 	struct ble_adv_config ble_adv_cfg = {
-		.conn_cfg_tag = CONFIG_NRF_SDH_BLE_CONN_TAG,
-		.evt_handler = ble_adv_evt_handler,
-		.adv_data = {
+        .adv_data = {
 			.name_type = BLE_ADV_DATA_FULL_NAME,
 			.flags = BLE_GAP_ADV_FLAGS_LE_ONLY_GENERAL_DISC_MODE,
 		},
+		.evt_handler = ble_adv_evt_handler,
+		.conn_cfg_tag = CONFIG_NRF_SDH_BLE_CONN_TAG,
+		
 	};
 	struct ble_lbs_config lbs_cfg = {
 		.evt_handler = lbs_evt_handler,
 		.sec_mode = BLE_LBS_CONFIG_SEC_MODE_DEFAULT,
 	};
 	struct ble_dis_config dis_config = {
-		.sec_mode = BLE_DIS_CONFIG_SEC_MODE_DEFAULT,
+		.sec_mode = {                                                                                          \
+            .device_info_char = { .read = BLE_GAP_CONN_SEC_MODE_OPEN, }
+        },
 	};
 
 	LOG_INF("BLE LBS sample started");
@@ -149,7 +160,7 @@ int main(void)
 	err = nrf_sdh_enable_request();
 	if (err) {
 		LOG_ERR("Failed to enable SoftDevice, err %d", err);
-		goto idle;
+		idle();
 	}
 
 	LOG_INF("SoftDevice enabled");
@@ -157,52 +168,53 @@ int main(void)
 	err = nrf_sdh_ble_enable(CONFIG_NRF_SDH_BLE_CONN_TAG);
 	if (err) {
 		LOG_ERR("Failed to enable BLE, err %d", err);
-		goto idle;
+		idle();
 	}
 
 	LOG_INF("Bluetooth enabled");
 
 	BLE_GAP_CONN_SEC_MODE_SET_NO_ACCESS(&device_name_write_sec);
-	nrf_err = sd_ble_gap_device_name_set(&device_name_write_sec, CONFIG_SAMPLE_BLE_DEVICE_NAME,
-					     strlen(CONFIG_SAMPLE_BLE_DEVICE_NAME));
+	nrf_err = sd_ble_gap_device_name_set(&device_name_write_sec, 
+            reinterpret_cast<const uint8_t*>(CONFIG_SAMPLE_BLE_DEVICE_NAME),
+            strlen(CONFIG_SAMPLE_BLE_DEVICE_NAME)
+    );
 	if (nrf_err) {
 		LOG_ERR("Failed to set device name, nrf_error %#x", nrf_err);
-		goto idle;
+		idle();
 	}
 
 	led_init();
 	LOG_INF("LEDs enabled");
 
-	err = bm_buttons_init(
-		&(struct bm_buttons_config){
-			.pin_number = BOARD_PIN_BTN_2,
-			.active_state = BM_BUTTONS_ACTIVE_LOW,
-			.pull_config = BM_BUTTONS_PIN_PULLUP,
-			.handler = button_handler,
-		},
-		1,
-		BM_BUTTONS_DETECTION_DELAY_MIN_US);
+    bm_buttons_config buttons_config {
+        .pin_number = BOARD_PIN_BTN_2,
+        .active_state = BM_BUTTONS_ACTIVE_LOW,
+        .pull_config = BM_BUTTONS_PIN_PULLUP,
+        .handler = button_handler,
+    };
+
+	err = bm_buttons_init(&buttons_config, 1, BM_BUTTONS_DETECTION_DELAY_MIN_US);
 	if (err) {
 		LOG_ERR("Failed to initialize buttons, err %d", err);
-		goto idle;
+		idle();
 	}
 
 	err = bm_buttons_enable();
 	if (err) {
 		LOG_ERR("Failed to enable button detection, err %d", err);
-		goto idle;
+		idle();
 	}
 
 	nrf_err = ble_lbs_init(&ble_lbs, &lbs_cfg);
 	if (nrf_err) {
 		LOG_ERR("Failed to setup LED Button Service, nrf_error %#x", nrf_err);
-		goto idle;
+		idle();
 	}
 
 	nrf_err = ble_dis_init(&dis_config);
 	if (nrf_err) {
 		LOG_ERR("Failed to initialize device information service, nrf_error %#x", nrf_err);
-		goto idle;
+		idle();
 	}
 
 	/* Adding the LBS UUID to the scan response data. */
@@ -217,7 +229,7 @@ int main(void)
 	nrf_err = ble_adv_init(&ble_adv, &ble_adv_cfg);
 	if (nrf_err) {
 		LOG_ERR("Failed to initialize BLE advertising, nrf_error %#x", nrf_err);
-		goto idle;
+		idle();
 	}
 
 	nrf_gpio_pin_write(BOARD_PIN_LED_0, BOARD_LED_ACTIVE_STATE);
@@ -226,17 +238,10 @@ int main(void)
 	nrf_err = ble_adv_start(&ble_adv, BLE_ADV_MODE_FAST);
 	if (nrf_err) {
 		LOG_ERR("Failed to start advertising, nrf_error %#x", nrf_err);
-		goto idle;
+		idle();
 	}
 
 	LOG_INF("Advertising as %s", CONFIG_SAMPLE_BLE_DEVICE_NAME);
 
-idle:
-	while (true) {
-		log_flush();
-
-		k_cpu_idle();
-	}
-
-	return 0;
+    idle();
 }
