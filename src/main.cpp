@@ -20,6 +20,8 @@
 
 #include <board-config.h>
 
+#include <array>
+
 LOG_MODULE_REGISTER(sample, CONFIG_SAMPLE_BLE_LBS_LOG_LEVEL);
 
 BLE_ADV_DEF(ble_adv); /* BLE advertising instance */
@@ -29,7 +31,7 @@ BLE_LBS_DEF(ble_lbs); /* BLE LED Button Service instance */
 
 static uint16_t conn_handle = BLE_CONN_HANDLE_INVALID;
 
-static void on_ble_evt(const ble_evt_t *evt, void *ctx)
+static void on_ble_evt(const ble_evt_t *evt, [[maybe_unused]] void *ctx)
 {
 	uint32_t nrf_err;
 
@@ -69,7 +71,8 @@ static void on_ble_evt(const ble_evt_t *evt, void *ctx)
 }
 NRF_SDH_BLE_OBSERVER(sdh_ble, on_ble_evt, NULL, USER_LOW);
 
-static void ble_adv_evt_handler(struct ble_adv *adv, const struct ble_adv_evt *adv_evt)
+static void ble_adv_evt_handler([[maybe_unused]] struct ble_adv *adv, 
+                                const struct ble_adv_evt *adv_evt)
 {
 	switch (adv_evt->evt_type) {
 	case BLE_ADV_EVT_ERROR:
@@ -106,7 +109,8 @@ static void led_init(void)
 	nrf_gpio_pin_write(BOARD_PIN_LED_2, !BOARD_LED_ACTIVE_STATE);
 }
 
-static void lbs_evt_handler(struct ble_lbs *lbs, const struct ble_lbs_evt *lbs_evt)
+static void lbs_evt_handler([[maybe_unused]]struct ble_lbs *lbs, 
+                            const struct ble_lbs_evt *lbs_evt)
 {
 	switch (lbs_evt->evt_type) {
 	case BLE_LBS_EVT_LED_WRITE:
@@ -143,7 +147,6 @@ int main(void)
 		},
 		.evt_handler = ble_adv_evt_handler,
 		.conn_cfg_tag = CONFIG_NRF_SDH_BLE_CONN_TAG,
-		
 	};
 	struct ble_lbs_config lbs_cfg = {
 		.evt_handler = lbs_evt_handler,
@@ -218,11 +221,14 @@ int main(void)
 	}
 
 	/* Adding the LBS UUID to the scan response data. */
-	ble_uuid_t adv_uuid_list[] = {
-		{ .uuid = BLE_UUID_LBS_SERVICE, .type = ble_lbs.uuid_type },
+    std::array adv_uuid_list = {
+		ble_uuid_t { .uuid = BLE_UUID_LBS_SERVICE, .type = ble_lbs.uuid_type },
 	};
-	ble_adv_cfg.sr_data.uuid_lists.complete.uuid = &adv_uuid_list[0];
-	ble_adv_cfg.sr_data.uuid_lists.complete.len = ARRAY_SIZE(adv_uuid_list);
+
+	ble_adv_cfg.sr_data.uuid_lists.complete = {
+        .uuid = adv_uuid_list.data(),
+	    .len = static_cast<uint16_t>(adv_uuid_list.size())
+    };
 
 	LOG_INF("Services initialized");
 
