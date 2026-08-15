@@ -127,7 +127,7 @@ static void lbs_evt_handler([[maybe_unused]]struct ble_lbs *lbs,
 	}
 }
 
-void idle()
+[[noreturn]] void idle()
 {
     while (true) {
 		log_flush();
