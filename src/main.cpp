@@ -20,7 +20,7 @@
 
 #include <board-config.h>
 
-#include <array>
+#include <etl/array.h>
 
 LOG_MODULE_REGISTER(sample, CONFIG_SAMPLE_BLE_LBS_LOG_LEVEL);
 
@@ -221,7 +221,7 @@ int main(void)
 	}
 
 	/* Adding the LBS UUID to the scan response data. */
-    std::array adv_uuid_list = {
+    etl::array adv_uuid_list = {
 		ble_uuid_t { .uuid = BLE_UUID_LBS_SERVICE, .type = ble_lbs.uuid_type },
 	};
 
