@@ -22,9 +22,10 @@
 
 #include <etl/array.h>
 
+#include "ble/advertise.h"
+
 LOG_MODULE_REGISTER(sample, CONFIG_SAMPLE_BLE_LBS_LOG_LEVEL);
 
-BLE_ADV_DEF(ble_adv); /* BLE advertising instance */
 BLE_LBS_DEF(ble_lbs); /* BLE LED Button Service instance */
 
 /* Device information service is single-instance */
@@ -232,7 +233,7 @@ int main(void)
 
 	LOG_INF("Services initialized");
 
-	nrf_err = ble_adv_init(&ble_adv, &ble_adv_cfg);
+	nrf_err = ble::adv::init(ble_adv_cfg);
 	if (nrf_err) {
 		LOG_ERR("Failed to initialize BLE advertising, nrf_error %#x", nrf_err);
 		idle();
@@ -241,7 +242,7 @@ int main(void)
 	nrf_gpio_pin_write(BOARD_PIN_LED_0, BOARD_LED_ACTIVE_STATE);
 	LOG_INF("BLE LBS sample initialized");
 
-	nrf_err = ble_adv_start(&ble_adv, BLE_ADV_MODE_FAST);
+	nrf_err = ble::adv::start(BLE_ADV_MODE_FAST);
 	if (nrf_err) {
 		LOG_ERR("Failed to start advertising, nrf_error %#x", nrf_err);
 		idle();

@@ -9,7 +9,11 @@ set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # Application exe definition
-target_sources(app PRIVATE "${CMAKE_CURRENT_LIST_DIR}/src/main.cpp")
+target_sources(app PRIVATE 
+    "${CMAKE_CURRENT_LIST_DIR}/src/main.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/src/ble/advertise.cpp"
+)
+
 target_include_directories(app PRIVATE "${CMAKE_CURRENT_LIST_DIR}/src")
 target_compile_options(app PRIVATE -Wall -Wextra -std=c++23 -nostdinc++)
 target_link_libraries(app PRIVATE etl::etl)
