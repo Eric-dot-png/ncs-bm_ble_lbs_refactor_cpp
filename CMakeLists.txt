@@ -12,6 +12,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 target_sources(app PRIVATE 
     "${CMAKE_CURRENT_LIST_DIR}/src/main.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/src/ble/advertise.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/src/ble/services/lbs.cpp"
 )
 
 target_include_directories(app PRIVATE "${CMAKE_CURRENT_LIST_DIR}/src")

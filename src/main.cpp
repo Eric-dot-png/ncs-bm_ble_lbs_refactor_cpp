@@ -9,8 +9,6 @@
 #include <hal/nrf_gpio.h>
 #include <bm/softdevice_handler/nrf_sdh.h>
 #include <bm/softdevice_handler/nrf_sdh_ble.h>
-#include <bm/bluetooth/ble_adv.h>
-#include <bm/bluetooth/services/ble_lbs.h>
 #include <bm/bluetooth/services/ble_dis.h>
 #include <bm/bm_buttons.h>
 
@@ -23,12 +21,9 @@
 #include <etl/array.h>
 
 #include "ble/advertise.h"
+#include "ble/services/lbs.h"
 
 LOG_MODULE_REGISTER(sample, CONFIG_SAMPLE_BLE_LBS_LOG_LEVEL);
-
-BLE_LBS_DEF(ble_lbs); /* BLE LED Button Service instance */
-
-/* Device information service is single-instance */
 
 static uint16_t conn_handle = BLE_CONN_HANDLE_INVALID;
 
@@ -87,7 +82,7 @@ static void ble_adv_evt_handler([[maybe_unused]] struct ble_adv *adv,
 static void button_handler(uint8_t pin, enum bm_buttons_evt_type action)
 {
 	LOG_INF("Button event callback: %d, %d", pin, action);
-	ble_lbs_on_button_change(&ble_lbs, conn_handle, action);
+    ble::lbs::button_changed(conn_handle, action);
 }
 
 static void lbs_led_on(void)
@@ -154,7 +149,7 @@ int main(void)
 		.sec_mode = BLE_LBS_CONFIG_SEC_MODE_DEFAULT,
 	};
 	struct ble_dis_config dis_config = {
-		.sec_mode = {                                                                                          \
+		.sec_mode = { 
             .device_info_char = { .read = BLE_GAP_CONN_SEC_MODE_OPEN, }
         },
 	};
@@ -209,7 +204,7 @@ int main(void)
 		idle();
 	}
 
-	nrf_err = ble_lbs_init(&ble_lbs, &lbs_cfg);
+	nrf_err = ble::lbs::init(lbs_cfg);
 	if (nrf_err) {
 		LOG_ERR("Failed to setup LED Button Service, nrf_error %#x", nrf_err);
 		idle();
@@ -222,9 +217,7 @@ int main(void)
 	}
 
 	/* Adding the LBS UUID to the scan response data. */
-    etl::array adv_uuid_list = {
-		ble_uuid_t { .uuid = BLE_UUID_LBS_SERVICE, .type = ble_lbs.uuid_type },
-	};
+    etl::array adv_uuid_list = { ble::lbs::uuid().value() };
 
 	ble_adv_cfg.sr_data.uuid_lists.complete = {
         .uuid = adv_uuid_list.data(),
